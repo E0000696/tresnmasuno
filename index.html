@@ -1,0 +1,1049 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Collatz 3n+1</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#08090d;--bg1:#0f1117;--bg2:#161820;--bg3:#1e2130;
+  --border:#2a2e42;--border2:#3a3f5a;
+  --text:#e8eaf0;--text2:#9098b8;--text3:#5a6280;
+  --cyan:#00e5ff;--amber:#ffc62d;--coral:#ff6b6b;--green:#39d98a;--purple:#b084ff;
+  --cyan-dim:rgba(0,229,255,0.08);--amber-dim:rgba(255,198,45,0.08);
+  --coral-dim:rgba(255,107,107,0.08);--green-dim:rgba(57,217,138,0.08);--purple-dim:rgba(176,132,255,0.08);
+}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* Header */
+header{padding:32px 32px 0;border-bottom:1px solid var(--border);padding-bottom:24px}
+.header-badge{display:inline-flex;align-items:center;gap:8px;background:var(--amber-dim);border:1px solid rgba(255,198,45,0.2);border-radius:20px;padding:4px 14px;font-size:11px;color:var(--amber);letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px}
+.header-badge::before{content:'';width:6px;height:6px;background:var(--amber);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+h1{font-size:clamp(28px,5vw,52px);font-weight:800;line-height:1.1;letter-spacing:-.02em}
+h1 span.formula{color:var(--amber)}
+h1 span.alt{color:var(--text3);font-size:.55em;font-weight:400;display:block;margin-top:4px;letter-spacing:.05em}
+.header-desc{max-width:640px;font-size:14px;line-height:1.8;color:var(--text2);margin-top:16px}
+
+/* Nav tabs */
+nav{display:flex;gap:2px;padding:20px 32px 0;overflow-x:auto;scrollbar-width:none}
+.tab{padding:10px 20px;border-radius:8px 8px 0 0;border:1px solid transparent;border-bottom:none;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .2s;background:transparent;color:var(--text3);position:relative;bottom:-1px}
+.tab:hover{color:var(--text2);background:var(--bg2)}
+.tab.active{background:var(--bg1);border-color:var(--border);color:var(--text);border-bottom-color:var(--bg1)}
+.tab-dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:7px;vertical-align:middle}
+
+/* Main layout */
+main{border-top:1px solid var(--border);padding:28px 32px;min-height:600px}
+.section{display:none}
+.section.active{display:block}
+
+/* Controls */
+.controls{display:flex;align-items:center;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+.ctrl-group{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:10px 16px}
+.ctrl-group label{font-size:12px;color:var(--text3);white-space:nowrap}
+input[type=number]{background:transparent;border:none;outline:none;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:14px;width:100px}
+input[type=range]{-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;background:var(--border2);outline:none;width:120px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:14px;border-radius:50%;background:var(--amber);cursor:pointer;border:2px solid var(--bg)}
+.btn{padding:8px 20px;border-radius:8px;border:1px solid;font-family:'Syne',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-primary{background:var(--amber);border-color:var(--amber);color:#000}
+.btn-primary:hover{opacity:.85}
+.btn-ghost{background:transparent;border-color:var(--border2);color:var(--text2)}
+.btn-ghost:hover{border-color:var(--text2);color:var(--text)}
+.btn-sm{padding:5px 14px;font-size:12px}
+
+/* Canvas area */
+.canvas-wrap{position:relative;background:var(--bg1);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+canvas{display:block;width:100%;cursor:crosshair}
+.canvas-overlay{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;gap:6px}
+.chip{background:rgba(8,9,13,.75);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--text2)}
+.chip span{color:var(--text)}
+
+/* Stats row */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.stat-card .label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.stat-card .val{font-size:22px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--amber)}
+.stat-card .sub{font-size:11px;color:var(--text3);margin-top:3px}
+
+/* Info blocks */
+.info-box{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:18px 20px;margin-bottom:20px}
+.info-box h3{font-size:13px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.info-box h3::before{content:'';width:3px;height:14px;border-radius:2px;background:var(--amber)}
+.info-box p{font-size:13px;line-height:1.8;color:var(--text2)}
+.info-box .formula-inline{font-family:'JetBrains Mono',monospace;background:rgba(255,198,45,.1);color:var(--amber);padding:1px 6px;border-radius:4px;font-size:12px}
+
+/* Two-col layout */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.two-col{grid-template-columns:1fr}}
+
+/* Negative cycles viz */
+.cycle-vis{display:flex;flex-direction:column;gap:12px}
+.cycle-track{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:12px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:8px}
+.cycle-num{font-family:'JetBrains Mono',monospace;font-size:12px;padding:3px 8px;border-radius:4px;color:var(--coral);background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.2)}
+.cycle-arrow{color:var(--text3);font-size:11px}
+.cycle-tag{font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace}
+
+/* Benford bars */
+.benford-bars{
+  display:grid;
+  grid-template-columns:repeat(9,minmax(28px,1fr));
+  gap:8px;
+  min-height:190px;
+  padding:10px 0 4px;
+  align-items:end;
+}
+.bbar-wrap{
+  display:grid;
+  grid-template-rows:140px auto auto;
+  align-items:end;
+  justify-items:center;
+  gap:5px;
+  min-width:0;
+}
+.bbar-stage{
+  position:relative;
+  width:100%;
+  height:140px;
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+.bbar{
+  position:absolute;
+  left:50%;
+  bottom:0;
+  transform:translateX(-50%);
+  width:min(34px,72%);
+  min-height:4px;
+  border-radius:8px 8px 3px 3px;
+  background:linear-gradient(180deg,rgba(0,229,255,1),rgba(0,229,255,.42));
+  box-shadow:0 0 18px rgba(0,229,255,.22);
+  transition:height .4s cubic-bezier(.34,1.56,.64,1);
+  cursor:pointer;
+}
+.bbar:hover{filter:brightness(1.2)}
+.bbar-val{
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  top:-22px;
+  font-size:10px;
+  font-family:'JetBrains Mono',monospace;
+  color:var(--text2);
+  white-space:nowrap;
+}
+.bbar-theory{
+  position:absolute;
+  left:6%;
+  right:6%;
+  height:2px;
+  background:var(--amber);
+  border-top:1px dashed rgba(255,198,45,.8);
+  box-shadow:0 0 10px rgba(255,198,45,.18);
+}
+.bbar-theory-label{
+  font-size:10px;
+  color:var(--amber);
+  font-family:'JetBrains Mono',monospace;
+  text-align:center;
+  line-height:1;
+}
+.bbar-lbl{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace}
+.benford-legend{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text2);margin-top:8px}
+.legend-swatch{width:10px;height:10px;border-radius:2px}
+
+/* Tree canvas */
+.tree-info{font-size:12px;color:var(--text3);margin-bottom:12px;font-family:'JetBrains Mono',monospace}
+
+/* Scroll label */
+.section-label{font-size:10px;text-transform:uppercase;letter-spacing:.15em;color:var(--text3);margin-bottom:20px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+
+/* Tooltip */
+#tooltip{position:fixed;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--text);pointer-events:none;opacity:0;transition:opacity .15s;z-index:999}
+
+/* Progress bar */
+.progress-track{height:2px;background:var(--border);border-radius:1px;margin-bottom:4px;overflow:hidden}
+.progress-fill{height:100%;background:var(--amber);border-radius:1px;width:0;transition:width .1s}
+.progress-label{font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-bottom:12px}
+
+/* Footer science note */
+.science-note{margin-top:28px;padding:16px 20px;border:1px solid var(--border);border-radius:10px;border-left:3px solid var(--purple);font-size:12px;color:var(--text2);line-height:1.8}
+.science-note strong{color:var(--purple);font-weight:600}
+
+
+/* ===== UI/UX refresh: dashboard view ===== */
+html{scroll-behavior:smooth}
+body{
+  font-family:'Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  background:
+    radial-gradient(circle at top left, rgba(255,198,45,.09), transparent 34%),
+    radial-gradient(circle at top right, rgba(0,229,255,.08), transparent 32%),
+    linear-gradient(180deg,#08090d 0%,#0d1018 45%,#08090d 100%);
+}
+header{padding:42px clamp(18px,4vw,46px) 28px;border-bottom:1px solid rgba(255,255,255,.08)}
+.header-desc{max-width:860px;font-size:15px;color:#b5bdd6}
+h1{max-width:1050px}
+nav{display:none}
+main{
+  border-top:none;
+  padding:26px clamp(16px,3vw,34px) 40px;
+  display:grid;
+  grid-template-columns:repeat(12,minmax(0,1fr));
+  gap:18px;
+  align-items:start;
+}
+.section{
+  display:block!important;
+  grid-column:span 6;
+  background:linear-gradient(180deg,rgba(22,24,32,.94),rgba(15,17,23,.96));
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:22px;
+  padding:18px;
+  box-shadow:0 22px 70px rgba(0,0,0,.26);
+  overflow:hidden;
+}
+#sec-orbit{grid-column:span 7}
+#sec-log{grid-column:span 5}
+#sec-benford{grid-column:span 7}
+#sec-tree{grid-column:span 5}
+#sec-fractal{grid-column:span 6}
+#sec-negative{grid-column:span 6}
+.section-label{
+  color:#c7cee3;
+  font-size:11px;
+  margin-bottom:14px;
+  padding-bottom:12px;
+  border-bottom:1px solid rgba(255,255,255,.08)
+}
+.info-box{
+  background:rgba(8,9,13,.45);
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:16px;
+  padding:14px 16px;
+  margin-bottom:14px
+}
+.info-box h3{font-size:12px;color:#eef2ff;letter-spacing:.07em}
+.info-box p{font-size:13px;line-height:1.7;color:#aeb7d1}
+.controls{gap:10px;margin-bottom:14px}
+.ctrl-group{background:rgba(8,9,13,.55);border-color:rgba(255,255,255,.09);border-radius:12px;padding:9px 12px}
+.btn{border-radius:12px;min-height:38px}
+.btn-primary{box-shadow:0 8px 28px rgba(255,198,45,.18)}
+.canvas-wrap{border-radius:16px;border-color:rgba(255,255,255,.08);background:#0b0d14}
+canvas{cursor:default}
+.stats-row{grid-template-columns:repeat(4,minmax(110px,1fr));gap:10px;margin:12px 0 14px}
+.stat-card{border-color:rgba(255,255,255,.08);background:rgba(8,9,13,.5);border-radius:14px;padding:12px}
+.stat-card .val{font-size:clamp(16px,2vw,22px)}
+.two-col{grid-template-columns:1.2fr .8fr;gap:12px}
+.science-note{margin-top:14px;border-radius:14px;background:rgba(8,9,13,.35)}
+.progress-label{min-height:15px}
+.warning-banner{
+  margin:22px clamp(16px,3vw,34px) 0;
+  padding:14px 16px;
+  border-radius:16px;
+  background:linear-gradient(90deg,rgba(255,198,45,.12),rgba(255,107,107,.08));
+  border:1px solid rgba(255,198,45,.22);
+  color:#d7ddf2;
+  font-size:13px;
+  line-height:1.6;
+}
+.warning-banner strong{color:var(--amber)}
+.loading-overlay{
+  position:fixed;inset:0;background:rgba(5,6,10,.74);backdrop-filter:blur(8px);
+  display:none;align-items:center;justify-content:center;z-index:9999
+}
+.loading-card{background:#111522;border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:24px 26px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.45);max-width:340px}
+.spinner{width:42px;height:42px;border-radius:50%;border:3px solid rgba(255,255,255,.14);border-top-color:var(--amber);margin:0 auto 14px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-card h3{font-size:16px;margin-bottom:6px}.loading-card p{font-size:13px;color:var(--text2);line-height:1.6}
+@media(max-width:1100px){.section,#sec-orbit,#sec-log,#sec-benford,#sec-tree,#sec-fractal,#sec-negative{grid-column:1/-1}.stats-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){main{padding-inline:14px}.section{padding:14px;border-radius:18px}.stats-row{grid-template-columns:1fr 1fr}.two-col{grid-template-columns:1fr}.ctrl-group{width:100%;justify-content:space-between}.btn{width:100%}input[type=number]{width:120px}}
+
+</style>
+</head>
+<body>
+
+<div id="tooltip"></div>
+
+<header>
+  <div class="header-badge">Problema Matemático No Resuelto</div>
+  <h1>La Conjetura 3<span class="formula">n</span>+1 <span class="alt">también conocida como Conjetura de Collatz · Problema de Ulam · Algoritmo de Siracusa</span></h1>
+  <p class="header-desc">Toma cualquier número entero positivo. Si es par, divídelo entre 2. Si es impar, multiplícalo por 3 y súmale 1. Repite. La conjetura dice que siempre llegarás a 1 — pero nadie ha podido probarlo en todos los casos. Un problema simple de entender, imposible de resolver.</p>
+</header>
+
+<div class="warning-banner">
+  <strong>Tip:</strong> todo se muestra en una sola vista para comparar rápido. Si subes demasiado los límites de cálculo, especialmente en Benford o profundidades altas del árbol/fractal, el navegador puede tardar o parecer congelado porque está calculando muchas secuencias.
+</div>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-card">
+    <div class="spinner"></div>
+    <h3>Calculando secuencias...</h3>
+    <p>Estoy procesando los datos. Si el rango es grande, puede tardar un poco.</p>
+  </div>
+</div>
+
+<nav>
+  <button class="tab active" onclick="showTab('orbit')"><span class="tab-dot" style="background:var(--amber)"></span>Trayectoria</button>
+  <button class="tab" onclick="showTab('log')"><span class="tab-dot" style="background:var(--cyan)"></span>Vista Logarítmica</button>
+  <button class="tab" onclick="showTab('benford')"><span class="tab-dot" style="background:var(--green)"></span>Ley de Benford</button>
+  <button class="tab" onclick="showTab('tree')"><span class="tab-dot" style="background:var(--coral)"></span>Árbol de Collatz</button>
+  <button class="tab" onclick="showTab('fractal')"><span class="tab-dot" style="background:var(--purple)"></span>Fractal Coral</button>
+  <button class="tab" onclick="showTab('negative')"><span class="tab-dot" style="background:var(--text3)"></span>Ciclos Negativos</button>
+</nav>
+
+<main>
+
+<!-- ===== TAB 1: ORBIT ===== -->
+<section id="sec-orbit" class="section active">
+  <div class="section-label">Gráfico 1 — Trayectoria de Granizo (Órbita del número)</div>
+  
+  <div class="info-box">
+    <h3>¿Qué muestra esta gráfica?</h3>
+    <p>El valor del número en cada paso de la secuencia. Se llaman "números granizo" porque suben y bajan violentamente (como el granizo en una nube de tormenta) antes de colapsar a 1. El número <span class="formula-inline">27</span> tarda 111 pasos y llega a un máximo de <span class="formula-inline">9,232</span> antes de caer. El <span class="formula-inline">9,663</span> sube hasta <span class="formula-inline">27,000,000</span>.</p>
+  </div>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <label>Número n</label>
+      <input type="number" id="orbit-n" value="27" min="1" max="99999">
+    </div>
+    <button class="btn btn-primary" onclick="runOrbit()">Calcular ▶</button>
+    <button class="btn btn-ghost btn-sm" onclick="setOrbitN(27)">n=27</button>
+    <button class="btn btn-ghost btn-sm" onclick="setOrbitN(871)">n=871</button>
+    <button class="btn btn-ghost btn-sm" onclick="setOrbitN(9663)">n=9,663</button>
+    <button class="btn btn-ghost btn-sm" onclick="setOrbitRandom()">Random</button>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card"><div class="label">Pasos totales</div><div class="val" id="stat-steps">—</div><div class="sub">hasta llegar a 1</div></div>
+    <div class="stat-card"><div class="label">Valor máximo</div><div class="val" id="stat-peak">—</div><div class="sub">pico de la trayectoria</div></div>
+    <div class="stat-card"><div class="label">Pasos impares</div><div class="val" id="stat-odd">—</div><div class="sub">aplica 3n+1</div></div>
+    <div class="stat-card"><div class="label">Pasos pares</div><div class="val" id="stat-even">—</div><div class="sub">aplica n/2</div></div>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="orbit-canvas" height="320"></canvas>
+    <div class="canvas-overlay">
+      <div class="chip" id="orbit-chip">Listo</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== TAB 2: LOG ===== -->
+<section id="sec-log" class="section">
+  <div class="section-label">Gráfico 2 — Vista Logarítmica (Efecto Mercado de Valores)</div>
+  
+  <div class="info-box">
+    <h3>¿Por qué el logaritmo revela el patrón?</h3>
+    <p>En escala normal los picos enormes aplanan el resto. Con el logaritmo natural <span class="formula-inline">ln(n)</span> la secuencia serpentea imitando el <strong>Movimiento Geométrico Browniano</strong> — el mismo patrón del mercado de valores. La clave matemática: multiplicar por 3 triplica, pero el resultado de 3n+1 siempre es par, obligando un ÷2 inmediato. En números grandes el factor real es <span class="formula-inline">3/2</span>. Estadísticamente, la media geométrica entre pares consecutivos impares es <span class="formula-inline">3/4 &lt; 1</span> — por eso la tendencia siempre baja.</p>
+  </div>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <label>Número n</label>
+      <input type="number" id="log-n" value="837799" min="1" max="9999999">
+    </div>
+    <button class="btn btn-primary" onclick="runLog()">Calcular ▶</button>
+    <button class="btn btn-ghost btn-sm" onclick="setLogN(837799)">n=837,799</button>
+    <button class="btn btn-ghost btn-sm" onclick="setLogN(626331)">n=626,331</button>
+    <button class="btn btn-ghost btn-sm" onclick="setLogRandom()">Random grande</button>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="log-canvas" height="320"></canvas>
+  </div>
+
+  <div class="science-note">
+    <strong>Factor 3/4:</strong> La conjetura no cae porque 3n sea mayor que n/2 — eso sería cierto si solo hubiera un paso. El truco es que después de aplicar 3n+1 siempre viene al menos una división entre 2, y probabilísticamente muchas más. La media geométrica del factor total entre impares consecutivos resulta ser 3/4, que es menor que 1, entonces la secuencia decae en promedio aunque suba localmente.
+  </div>
+</section>
+
+<!-- ===== TAB 3: BENFORD ===== -->
+<section id="sec-benford" class="section">
+  <div class="section-label">Gráfico 3 — Ley de Benford (Distribución del Primer Dígito)</div>
+
+  <div class="info-box">
+    <h3>¿Qué es la Ley de Benford y por qué aparece aquí?</h3>
+    <p>Si generas millones de números con la conjetura de Collatz y miras su primer dígito, no están distribuidos uniformemente del 1 al 9. El dígito <span class="formula-inline">1</span> aparece ≈30.1% de las veces, el <span class="formula-inline">2</span> ≈17.6%, y así hasta el <span class="formula-inline">9</span> que apenas llega al 4.6%. Esto obedece exactamente la fórmula: <span class="formula-inline">P(d) = log₁₀(1 + 1/d)</span>. La ley de Benford aparece en datos con crecimiento exponencial — lo que confirma la naturaleza multiplicativa del proceso.</p>
+  </div>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <label>Calcular hasta n =</label>
+      <input type="number" id="benford-n" value="10000" min="100" max="100000" step="100">
+    </div>
+    <button class="btn btn-primary" onclick="runBenford()">Analizar ▶</button>
+  </div>
+
+  <div class="progress-track"><div class="progress-fill" id="bprog"></div></div>
+  <div class="progress-label" id="bprog-lbl"></div>
+
+  <div class="two-col">
+    <div>
+      <div class="info-box" style="margin:0">
+        <h3>Frecuencias observadas vs teóricas</h3>
+        <div class="benford-bars" id="benford-bars">
+          <!-- bars rendered by JS -->
+        </div>
+        <div class="benford-legend">
+          <span class="legend-swatch" style="background:var(--cyan)"></span>Observado
+          <span class="legend-swatch" style="background:rgba(255,198,45,.4);border:1px dashed var(--amber)"></span>Teórico (Benford)
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="info-box" style="margin:0">
+        <h3>Tabla de valores</h3>
+        <table style="width:100%;font-size:12px;font-family:'JetBrains Mono',monospace;border-collapse:collapse">
+          <thead><tr><td style="color:var(--text3);padding:4px 8px">Dígito</td><td style="color:var(--text3);padding:4px 8px">Observado</td><td style="color:var(--text3);padding:4px 8px">Benford</td></tr></thead>
+          <tbody id="benford-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== TAB 4: TREE ===== -->
+<section id="sec-tree" class="section">
+  <div class="section-label">Gráfico 4 — Árbol de Conexiones (Grafo Dirigido Reverso)</div>
+
+  <div class="info-box">
+    <h3>¿Cómo se construye el árbol de Collatz?</h3>
+    <p>En lugar de seguir números hacia adelante, se calcula al revés: dado el número 1, ¿quién llega a él? Cada nodo <span class="formula-inline">n</span> apunta hacia su destino <span class="formula-inline">f(n)</span>. El resultado visual es una red de ríos convergentes — todos los caminos matemáticos desembocando en el ciclo <span class="formula-inline">4 → 2 → 1</span>. Los padres de un nodo <span class="formula-inline">n</span> son siempre <span class="formula-inline">2n</span> (el par) y si <span class="formula-inline">(n-1)/3</span> es entero impar, ese también.</p>
+  </div>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <label>Profundidad</label>
+      <input type="range" id="tree-depth" min="3" max="8" value="5" oninput="document.getElementById('tdval').textContent=this.value">
+      <span id="tdval" class="mono" style="font-size:13px;color:var(--amber);min-width:16px">5</span>
+    </div>
+    <button class="btn btn-primary" onclick="buildTree()">Generar ▶</button>
+  </div>
+
+  <div class="tree-info" id="tree-info">Generando árbol...</div>
+  <div class="canvas-wrap">
+    <canvas id="tree-canvas" height="500"></canvas>
+  </div>
+</section>
+
+<!-- ===== TAB 5: FRACTAL ===== -->
+<section id="sec-fractal" class="section">
+  <div class="section-label">Gráfico 5 — Fractal Coral (Árbol con Rotación Angular)</div>
+
+  <div class="info-box">
+    <h3>¿Cómo la conjetura genera estructuras fractales?</h3>
+    <p>Al dibujar el árbol reverso de Collatz con reglas de ángulo: si el camino retrocede a un <strong>par</strong> (<span class="formula-inline">2n</span>) se rota en sentido horario, y si retrocede a un <strong>impar</strong> (<span class="formula-inline">(n-1)/3</span>) se rota antihorario. El resultado son estructuras fractales orgánicas idénticas a corales, algas o helechos — la misma geometría que produce la naturaleza. Variando el ángulo de giro cambia el patrón del fractal.</p>
+  </div>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <label>Ángulo (°)</label>
+      <input type="range" id="frac-angle" min="5" max="40" value="18" oninput="updateAngle()">
+      <span id="fval" class="mono" style="font-size:13px;color:var(--purple);min-width:28px">18°</span>
+    </div>
+    <div class="ctrl-group">
+      <label>Profundidad</label>
+      <input type="range" id="frac-depth" min="4" max="10" value="7" oninput="document.getElementById('fdval').textContent=this.value">
+      <span id="fdval" class="mono" style="font-size:13px;color:var(--purple);min-width:16px">7</span>
+    </div>
+    <button class="btn btn-primary" onclick="buildFractal()">Generar ▶</button>
+  </div>
+
+  <div class="canvas-wrap" style="background:#05060a">
+    <canvas id="fractal-canvas" height="500"></canvas>
+  </div>
+</section>
+
+<!-- ===== TAB 6: NEGATIVE ===== -->
+<section id="sec-negative" class="section">
+  <div class="section-label">Gráfico 6 — Ciclos en los Enteros Negativos</div>
+
+  <div class="info-box">
+    <h3>¿Qué pasa con los números negativos?</h3>
+    <p>La conjetura solo afirma que los positivos caen a 1. Si extendemos el dominio a los enteros negativos, la recta numérica se <strong>rompe</strong>: en lugar de un solo ciclo <span class="formula-inline">4 → 2 → 1</span>, existen tres ciclos cerrados independientes. Ninguno llega al otro — cada uno es un universo matemático aislado. Esto demuestra que la estructura del problema es fundamentalmente asimétrica.</p>
+  </div>
+
+  <div class="canvas-wrap" style="margin-bottom:20px">
+    <canvas id="neg-canvas" height="340"></canvas>
+  </div>
+
+  <div class="cycle-vis" id="cycle-vis"></div>
+
+  <div class="science-note" style="margin-top:20px;border-left-color:var(--cyan)">
+    <strong>Límites del conocimiento actual:</strong> Se ha verificado por computadora que todo entero positivo hasta 2⁶⁸ (≈295 trillones) cae a 1. Si existiera un segundo ciclo positivo, tendría que tener más de <strong>186,000 millones de números</strong> antes de cerrarse. En 2019, Terence Tao demostró que "casi todos" los números decaen — la aproximación más cercana a una prueba sin cerrarla. John Conway demostró en 1987 que generalizaciones de Collatz son indecidibles, sugiriendo que la conjetura podría ser matemáticamente imposible de probar.
+  </div>
+</section>
+
+</main>
+
+<script>
+const DPR = window.devicePixelRatio || 1;
+function setupCanvas(id) {
+  const canvas = document.getElementById(id);
+  const w = canvas.parentElement.clientWidth || 700;
+  const h = parseInt(canvas.height);
+  canvas.width = w * DPR;
+  canvas.height = h * DPR;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(DPR, DPR);
+  return {ctx, w, h};
+}
+
+const C = {
+  bg:'#08090d', bg1:'#0f1117', bg2:'#161820', bg3:'#1e2130',
+  border:'#2a2e42', border2:'#3a3f5a',
+  text:'#e8eaf0', text2:'#9098b8', text3:'#5a6280',
+  cyan:'#00e5ff', amber:'#ffc62d', coral:'#ff6b6b', green:'#39d98a', purple:'#b084ff'
+};
+
+function collatz(n) {
+  const seq = [n];
+  while (n !== 1n) {
+    n = n % 2n === 0n ? n / 2n : 3n * n + 1n;
+    seq.push(n);
+    if (seq.length > 2000000) break;
+  }
+  return seq;
+}
+
+// ---- TAB SWITCHING ----
+function showTab(id) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  const tabs = ['orbit','log','benford','tree','fractal','negative'];
+  document.querySelectorAll('.tab')[tabs.indexOf(id)].classList.add('active');
+  if(id==='tree') buildTree();
+  if(id==='fractal') buildFractal();
+  if(id==='negative') buildNegative();
+  if(id==='benford') initBenford();
+}
+
+// ---- ORBIT ----
+let orbitAnimId = null;
+function setOrbitN(v) { document.getElementById('orbit-n').value=v; runOrbit(); }
+function setOrbitRandom() { setOrbitN(Math.floor(Math.random()*9000)+100); }
+
+function runOrbit() {
+  if(orbitAnimId) cancelAnimationFrame(orbitAnimId);
+  const n = BigInt(Math.max(1, parseInt(document.getElementById('orbit-n').value)||27));
+  const seq = collatz(n).map(x=>Number(x));
+  const steps=seq.length-1, peak=Math.max(...seq);
+  let odd=0,even=0;
+  for(let i=0;i<seq.length-1;i++) seq[i]%2!==0?odd++:even++;
+  document.getElementById('stat-steps').textContent=steps.toLocaleString();
+  document.getElementById('stat-peak').textContent=peak.toLocaleString();
+  document.getElementById('stat-odd').textContent=odd.toLocaleString();
+  document.getElementById('stat-even').textContent=even.toLocaleString();
+
+  const {ctx,w,h} = setupCanvas('orbit-canvas');
+  const pad={top:30,bot:40,left:60,right:20};
+  const cw=w-pad.left-pad.right, ch=h-pad.top-pad.bot;
+  let drawn=0, total=seq.length;
+  const fmtBig = v => v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(0)+'k':v;
+
+  function frame() {
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle=C.bg1; ctx.fillRect(0,0,w,h);
+    // Grid
+    ctx.strokeStyle=C.border; ctx.lineWidth=.5;
+    for(let i=0;i<=4;i++){
+      const y=pad.top+ch*i/4;
+      ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(w-pad.right,y);ctx.stroke();
+      const val=peak*(1-i/4);
+      ctx.fillStyle=C.text3;ctx.font='10px JetBrains Mono';ctx.textAlign='right';
+      ctx.fillText(fmtBig(Math.round(val)),pad.left-6,y+3);
+    }
+    // X labels
+    ctx.fillStyle=C.text3;ctx.font='10px JetBrains Mono';ctx.textAlign='center';
+    const xsteps=5;
+    for(let i=0;i<=xsteps;i++){
+      const xi=Math.floor(i*(total-1)/xsteps);
+      const x=pad.left+cw*i/xsteps;
+      ctx.fillText(xi,x,h-pad.bot+16);
+    }
+    ctx.fillStyle=C.text3;ctx.font='11px Syne';ctx.textAlign='center';
+    ctx.fillText('Pasos',w/2,h-4);
+
+    const step=Math.max(1,Math.floor(drawn/50));
+    const end=Math.min(drawn+step,total);
+    // Draw line up to 'end'
+    ctx.beginPath();
+    for(let i=0;i<end;i++){
+      const x=pad.left+cw*i/(total-1);
+      const y=pad.top+ch*(1-seq[i]/peak);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle=C.amber;ctx.lineWidth=1.5;ctx.stroke();
+
+    // Dots at peaks
+    const peakIdx=seq.indexOf(peak);
+    if(end>peakIdx){
+      const px=pad.left+cw*peakIdx/(total-1);
+      const py=pad.top+ch*(1-peak/peak);
+      ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);
+      ctx.fillStyle=C.coral;ctx.fill();
+      ctx.fillStyle=C.coral;ctx.font='10px JetBrains Mono';ctx.textAlign='left';
+      ctx.fillText('máx: '+fmtBig(peak),px+6,py);
+    }
+    // Dot at end
+    if(end>1){
+      const ex=pad.left+cw*(end-1)/(total-1);
+      const ey=pad.top+ch*(1-seq[end-1]/peak);
+      ctx.beginPath();ctx.arc(ex,ey,3,0,Math.PI*2);ctx.fillStyle=C.cyan;ctx.fill();
+    }
+    // Dot at 1
+    if(end===total){
+      const lx=pad.left+cw;const ly=pad.top+ch*(1-1/peak);
+      ctx.beginPath();ctx.arc(lx,ly,5,0,Math.PI*2);ctx.fillStyle=C.green;ctx.fill();
+      ctx.fillStyle=C.green;ctx.font='10px JetBrains Mono';ctx.textAlign='right';
+      ctx.fillText('→ 1',lx-8,ly-6);
+    }
+    document.getElementById('orbit-chip').textContent=`paso ${end-1}/${total-1}`;
+
+    if(end<total){drawn=end;orbitAnimId=requestAnimationFrame(frame);}
+    else{drawn=total;}
+  }
+  drawn=2;orbitAnimId=requestAnimationFrame(frame);
+}
+
+// ---- LOG ----
+let logAnimId=null;
+function setLogN(v){document.getElementById('log-n').value=v;runLog();}
+function setLogRandom(){setLogN(Math.floor(Math.random()*9000000)+100000);}
+
+function runLog(){
+  if(logAnimId) cancelAnimationFrame(logAnimId);
+  const n=BigInt(Math.max(1,parseInt(document.getElementById('log-n').value)||837799));
+  const seq=collatz(n).map(x=>Math.log(Number(x)));
+  const {ctx,w,h}=setupCanvas('log-canvas');
+  const pad={top:30,bot:40,left:60,right:20};
+  const cw=w-pad.left-pad.right,ch=h-pad.top-pad.bot;
+  const total=seq.length;
+  const mn=Math.min(...seq),mx=Math.max(...seq);
+  let drawn=2;
+
+  function frame(){
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle=C.bg1;ctx.fillRect(0,0,w,h);
+    // Grid
+    ctx.strokeStyle=C.border;ctx.lineWidth=.5;
+    for(let i=0;i<=4;i++){
+      const y=pad.top+ch*i/4;
+      ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(w-pad.right,y);ctx.stroke();
+      const val=mx-(mx-mn)*i/4;
+      ctx.fillStyle=C.text3;ctx.font='10px JetBrains Mono';ctx.textAlign='right';
+      ctx.fillText(val.toFixed(1),pad.left-6,y+3);
+    }
+    ctx.fillStyle=C.text3;ctx.font='10px JetBrains Mono';ctx.textAlign='left';
+    ctx.fillText('ln(n)',8,pad.top+ch/2);
+    ctx.textAlign='center';ctx.fillText('Pasos',w/2,h-4);
+
+    // Trend line (mean slope)
+    ctx.beginPath();
+    ctx.moveTo(pad.left,pad.top+ch*(1-(seq[0]-mn)/(mx-mn)));
+    ctx.lineTo(w-pad.right,pad.top+ch*(1-(seq[seq.length-1]-mn)/(mx-mn)));
+    ctx.strokeStyle='rgba(255,107,107,0.3)';ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.stroke();
+    ctx.setLineDash([]);
+
+    const step=Math.max(1,Math.floor(drawn/60));
+    const end=Math.min(drawn+step,total);
+
+    ctx.beginPath();
+    for(let i=0;i<end;i++){
+      const x=pad.left+cw*i/(total-1);
+      const y=pad.top+ch*(1-(seq[i]-mn)/(mx-mn));
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle=C.cyan;ctx.lineWidth=1.5;ctx.stroke();
+
+    // label
+    ctx.fillStyle=C.text3;ctx.font='10px JetBrains Mono';ctx.textAlign='right';
+    ctx.fillText('tendencia media',w-pad.right-4,pad.top+ch*(1-(seq[seq.length-1]-mn)/(mx-mn))-6);
+
+    if(end<total){drawn=end;logAnimId=requestAnimationFrame(frame);}
+  }
+  logAnimId=requestAnimationFrame(frame);
+}
+
+// ---- BENFORD ----
+const benfordTheory=[0.301,0.176,0.125,0.097,0.079,0.067,0.058,0.051,0.046];
+let benfordObs=null;
+
+function initBenford(){
+  if(!benfordObs){
+    renderBenfordBars(benfordTheory.map((_,i)=>0),benfordTheory);
+    renderBenfordTable(benfordTheory.map((_,i)=>0),benfordTheory);
+  }
+}
+
+function runBenford(){
+  const N=Math.min(100000,Math.max(100,parseInt(document.getElementById('benford-n').value)||10000));
+  const counts=new Array(9).fill(0);
+  let total_nums=0;
+  const prog=document.getElementById('bprog');
+  const lbl=document.getElementById('bprog-lbl');
+
+  setTimeout(()=>{
+    for(let start=1;start<=N;start++){
+      let n=BigInt(start);
+      while(n!==1n){
+        const d=Number(n.toString()[0])-1;
+        counts[d]++;total_nums++;
+        n=n%2n===0n?n/2n:3n*n+1n;
+      }
+      counts[0]++;total_nums++;
+      if(start%2000===0){prog.style.width=(start/N*100)+'%';lbl.textContent=`Calculando... ${start.toLocaleString()} / ${N.toLocaleString()}`;}
+    }
+    const obs=counts.map(c=>c/total_nums);
+    benfordObs=obs;
+    prog.style.width='100%';
+    lbl.textContent=`Analizado: ${total_nums.toLocaleString()} números en ${N.toLocaleString()} secuencias`;
+    renderBenfordBars(obs,benfordTheory);
+    renderBenfordTable(obs,benfordTheory);
+  },10);
+}
+
+function renderBenfordBars(obs,theory){
+  const cont=document.getElementById('benford-bars');
+  const mx=Math.max(...obs, ...theory, 0.01)*1.18;
+  cont.innerHTML='';
+  obs.forEach((v,i)=>{
+    const wrap=document.createElement('div');
+    wrap.className='bbar-wrap';
+
+    const hObs=Math.max(4, Math.round(v/mx*130));
+    const theoryY=Math.max(4, Math.round(theory[i]/mx*130));
+
+    wrap.innerHTML=`
+      <div class="bbar-stage">
+        <div class="bbar-theory" style="bottom:${theoryY}px"></div>
+        <div class="bbar" style="height:${hObs}px">
+          <span class="bbar-val">${(v*100).toFixed(1)}%</span>
+        </div>
+      </div>
+      <div class="bbar-theory-label">${(theory[i]*100).toFixed(1)}</div>
+      <div class="bbar-lbl">${i+1}</div>`;
+    cont.appendChild(wrap);
+  });
+}
+
+function renderBenfordTable(obs,theory){
+  const tbody=document.getElementById('benford-table');
+  tbody.innerHTML='';
+  obs.forEach((v,i)=>{
+    const diff=(v-theory[i])*100;
+    const tr=document.createElement('tr');
+    tr.style.borderTop='1px solid var(--border)';
+    tr.innerHTML=`
+      <td style="padding:5px 8px;color:var(--amber)">${i+1}</td>
+      <td style="padding:5px 8px;color:var(--cyan)">${(v*100).toFixed(2)}%</td>
+      <td style="padding:5px 8px;color:${Math.abs(diff)<1.5?'var(--green)':'var(--coral)'}">${(theory[i]*100).toFixed(2)}%</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ---- TREE ----
+function buildTree(){
+  const depth=parseInt(document.getElementById('tree-depth').value)||5;
+  const {ctx,w,h}=setupCanvas('tree-canvas');
+  ctx.fillStyle=C.bg1;ctx.fillRect(0,0,w,h);
+
+  const nodes={},edges=[];
+  function addReverseEdges(n,d){
+    if(d<0||n>999999)return;
+    if(!nodes[n])nodes[n]={id:n,depth:d,x:0,y:0};
+    // Parents: 2n is always a parent (even -> n)
+    const p1=2*n;
+    if(p1<999999){
+      if(!edges.find(e=>e.a===p1&&e.b===n))edges.push({a:p1,b:n});
+      addReverseEdges(p1,d-1);
+    }
+    // (n-1)/3 if integer and odd
+    if((n-1)%3===0){const p2=(n-1)/3;if(p2>0&&p2%2===1&&p2!==n){
+      if(!edges.find(e=>e.a===p2&&e.b===n))edges.push({a:p2,b:n});
+      addReverseEdges(p2,d-1);
+    }}
+  }
+  addReverseEdges(1,depth);
+
+  // Layout by depth level
+  const byDepth={};
+  Object.values(nodes).forEach(nd=>{
+    const d=nd.depth;
+    if(!byDepth[d])byDepth[d]=[];
+    byDepth[d].push(nd);
+  });
+  const maxD=depth,minD=Math.min(...Object.keys(byDepth).map(Number));
+  const pad=40;
+  Object.keys(byDepth).forEach(d=>{
+    const arr=byDepth[d];
+    const x_frac=(maxD-d)/(maxD-minD||1);
+    arr.forEach((nd,i)=>{
+      nd.x=pad+x_frac*(w-2*pad);
+      nd.y=pad+(i+1)*(h-2*pad)/(arr.length+1);
+    });
+  });
+  document.getElementById('tree-info').textContent=`${Object.keys(nodes).length} nodos · ${edges.length} conexiones · profundidad ${depth}`;
+
+  let ei=0;
+  function frame(){
+    if(ei===0){ctx.fillStyle=C.bg1;ctx.fillRect(0,0,w,h);}
+    const batch=Math.min(ei+8,edges.length);
+    for(;ei<batch;ei++){
+      const e=edges[ei];
+      const a=nodes[e.a],b=nodes[e.b];
+      if(!a||!b)continue;
+      const t=ei/edges.length;
+      ctx.beginPath();
+      ctx.moveTo(a.x,a.y);
+      // Bezier
+      const mx2=(a.x+b.x)/2;
+      ctx.bezierCurveTo(mx2,a.y,mx2,b.y,b.x,b.y);
+      ctx.strokeStyle=`hsla(${200+t*60},80%,65%,${.3+t*.4})`;
+      ctx.lineWidth=.8;ctx.stroke();
+    }
+    // Draw nodes
+    const drawn_nodes=new Set();
+    edges.slice(0,ei).forEach(e=>{
+      [nodes[e.a],nodes[e.b]].forEach(nd=>{
+        if(!nd||drawn_nodes.has(nd.id))return;
+        drawn_nodes.add(nd.id);
+        ctx.beginPath();ctx.arc(nd.x,nd.y,nd.id===1?7:3.5,0,Math.PI*2);
+        ctx.fillStyle=nd.id===1?C.amber:nd.depth===maxD?C.green:C.cyan;
+        ctx.fill();
+        if(nd.id===1||nd.depth>maxD-2){
+          ctx.fillStyle=C.text;ctx.font=nd.id===1?'bold 11px JetBrains Mono':'9px JetBrains Mono';
+          ctx.textAlign='left';ctx.fillText(nd.id,nd.x+8,nd.y+3);
+        }
+      });
+    });
+    if(ei<edges.length)requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---- FRACTAL ----
+function updateAngle(){
+  const a=document.getElementById('frac-angle').value;
+  document.getElementById('fval').textContent=a+'°';
+}
+function buildFractal(){
+  const angle=parseFloat(document.getElementById('frac-angle').value)*Math.PI/180;
+  const maxDepth=parseInt(document.getElementById('frac-depth').value)||7;
+  const {ctx,w,h}=setupCanvas('fractal-canvas');
+  ctx.fillStyle='#05060a';ctx.fillRect(0,0,w,h);
+
+  const segments=[];
+  function buildBranches(n,x,y,dir,len,d){
+    if(d<0||len<1.5||n>999999||segments.length>15000)return;
+    const nx=x+Math.cos(dir)*len;
+    const ny=y+Math.sin(dir)*len;
+    const t=1-d/maxDepth;
+    segments.push({x1:x,y1:y,x2:nx,y2:ny,t,d});
+    // Children via reverse: 2n and maybe (n-1)/3
+    const p1=2*n;
+    if(p1<999999)buildBranches(p1,nx,ny,dir-angle,len*.72,d-1);
+    if((n-1)%3===0){const p2=(n-1)/3;if(p2>0&&p2%2===1&&p2!==n)buildBranches(p2,nx,ny,dir+angle,len*.72,d-1);}
+  }
+  buildBranches(1,w/2,h-40,-Math.PI/2,h*0.22,maxDepth);
+
+  let si=0;
+  function frame(){
+    const batch=Math.min(si+200,segments.length);
+    for(;si<batch;si++){
+      const s=segments[si];
+      const hue=260+s.t*80;
+      ctx.beginPath();ctx.moveTo(s.x1,s.y1);ctx.lineTo(s.x2,s.y2);
+      ctx.strokeStyle=`hsla(${hue},80%,${50+s.t*30}%,${.3+s.t*.7})`;
+      ctx.lineWidth=Math.max(.5,(maxDepth-s.d)*.4+.5);
+      ctx.stroke();
+    }
+    if(si<segments.length)requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---- NEGATIVE ----
+function buildNegative(){
+  const cycles=[
+    {label:'Ciclo A · 2 pasos',color:C.coral,nums:[-1,-2]},
+    {label:'Ciclo B · 5 pasos',color:C.amber,nums:[-5,-14,-7,-20,-10]},
+    {label:'Ciclo C · 18 pasos',color:C.purple,nums:[-17,-50,-25,-74,-37,-110,-55,-164,-82,-41,-122,-61,-182,-91,-272,-136,-68,-34]}
+  ];
+  const {ctx,w,h}=setupCanvas('neg-canvas');
+  ctx.fillStyle=C.bg1;ctx.fillRect(0,0,w,h);
+
+  const rad=h*0.36;
+  const cx=w/2,cy=h/2+10;
+  let t=0;
+
+  function drawCycle(cyc,offset_y){
+    const nums=cyc.nums;
+    const n=nums.length;
+    const r=Math.min(80,w*0.08);
+    const centerX=w/2+Math.cos(offset_y)*r*0;
+    const startAngle=-Math.PI/2;
+
+    const positions=nums.map((_,i)=>{
+      const a=startAngle+i*2*Math.PI/n;
+      return {x:centerX+Math.cos(a)*rad,y:cy+Math.sin(a)*rad};
+    });
+    // Arcs
+    nums.forEach((_,i)=>{
+      const from=positions[i],to=positions[(i+1)%n];
+      ctx.beginPath();
+      const mx=(from.x+to.x)/2,my=(from.y+to.y)/2;
+      ctx.moveTo(from.x,from.y);ctx.lineTo(to.x,to.y);
+      ctx.strokeStyle=cyc.color+'88';ctx.lineWidth=1.5;ctx.stroke();
+      // arrowhead
+      const dx=to.x-from.x,dy=to.y-from.y,l=Math.sqrt(dx*dx+dy*dy);
+      const ux=dx/l,uy=dy/l;
+      const ax=to.x-ux*12,ay=to.y-uy*12;
+      ctx.beginPath();ctx.moveTo(ax-uy*4,ay+ux*4);ctx.lineTo(to.x,to.y);ctx.lineTo(ax+uy*4,ay-ux*4);
+      ctx.strokeStyle=cyc.color;ctx.lineWidth=1;ctx.stroke();
+    });
+    // Nodes
+    positions.forEach((p,i)=>{
+      ctx.beginPath();ctx.arc(p.x,p.y,i===0?8:5,0,Math.PI*2);
+      ctx.fillStyle=i===0?cyc.color:cyc.color+'66';ctx.fill();
+      ctx.fillStyle=C.text;ctx.font='9px JetBrains Mono';ctx.textAlign='center';
+      ctx.fillText(nums[i],p.x,p.y+3);
+    });
+  }
+
+  // Draw 3 cycles spaced
+  const spacing=w*0.3;
+  const offsets=[-spacing,0,spacing];
+  cycles.forEach((cyc,ci)=>{
+    const rad2=ci===2?Math.min(60,h*0.28):ci===1?50:35;
+    const localCx=w*(ci===0?0.18:ci===1?0.5:0.82);
+    const localCy=h/2;
+    const nums=cyc.nums;const n=nums.length;
+    const startAngle=-Math.PI/2;
+    const positions=nums.map((_,i)=>{
+      const a=startAngle+i*2*Math.PI/n;
+      return {x:localCx+Math.cos(a)*rad2,y:localCy+Math.sin(a)*rad2};
+    });
+    // Label
+    ctx.fillStyle=cyc.color;ctx.font='bold 10px Syne';ctx.textAlign='center';
+    ctx.fillText(cyc.label,localCx,localCy-rad2-14);
+    // Arcs
+    nums.forEach((_,i)=>{
+      const from=positions[i],to=positions[(i+1)%n];
+      ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.lineTo(to.x,to.y);
+      ctx.strokeStyle=cyc.color+'66';ctx.lineWidth=1.2;ctx.stroke();
+      const dx=to.x-from.x,dy=to.y-from.y,l=Math.sqrt(dx*dx+dy*dy);
+      const ux=dx/l,uy=dy/l;
+      const ax=to.x-ux*10,ay=to.y-uy*10;
+      ctx.beginPath();ctx.moveTo(ax-uy*3,ay+ux*3);ctx.lineTo(to.x,to.y);ctx.lineTo(ax+uy*3,ay-ux*3);
+      ctx.strokeStyle=cyc.color;ctx.lineWidth=1;ctx.stroke();
+    });
+    positions.forEach((p,i)=>{
+      ctx.beginPath();ctx.arc(p.x,p.y,i===0?6:4,0,Math.PI*2);
+      ctx.fillStyle=i===0?cyc.color:cyc.color+'55';ctx.fill();
+      ctx.strokeStyle=cyc.color;ctx.lineWidth=.5;ctx.stroke();
+      if(nums.length<=6||i%3===0){
+        ctx.fillStyle=C.text;ctx.font='8px JetBrains Mono';ctx.textAlign='center';
+        ctx.fillText(nums[i],p.x,p.y+(i<n/2?-8:12));
+      }
+    });
+  });
+
+  // Positive cycle ref
+  ctx.fillStyle=C.text3;ctx.font='11px Syne';ctx.textAlign='center';
+  ctx.fillText('Los enteros positivos solo tienen 1 ciclo: 4 → 2 → 1',w/2,h-16);
+  ctx.fillText('Los negativos tienen 3 ciclos aislados que nunca se conectan entre sí',w/2,h-4);
+
+  // Render cycle list
+  const vis=document.getElementById('cycle-vis');
+  vis.innerHTML='';
+  cycles.forEach(cyc=>{
+    const div=document.createElement('div');div.className='cycle-track';
+    div.innerHTML=`<span class="cycle-tag" style="color:${cyc.color}">${cyc.label}</span>`;
+    cyc.nums.forEach((n,i)=>{
+      div.innerHTML+=`<span class="cycle-num" style="color:${cyc.color};background:${cyc.color}18;border-color:${cyc.color}44">${n}</span>`;
+      if(i<cyc.nums.length-1)div.innerHTML+=`<span class="cycle-arrow">→</span>`;
+    });
+    div.innerHTML+=`<span class="cycle-arrow">→ ${cyc.nums[0]}</span>`;
+    vis.appendChild(div);
+  });
+}
+
+
+
+// ===== Dashboard mode helpers =====
+function showLoading(text){
+  const overlay=document.getElementById('loadingOverlay');
+  if(!overlay)return;
+  const p=overlay.querySelector('p');
+  if(p && text)p.textContent=text;
+  overlay.style.display='flex';
+}
+function hideLoading(){
+  const overlay=document.getElementById('loadingOverlay');
+  if(overlay)overlay.style.display='none';
+}
+
+// Async Benford so the UI can breathe and the loading/progress are visible
+async function runBenford(){
+  const N=Math.min(100000,Math.max(100,parseInt(document.getElementById('benford-n').value)||10000));
+  const counts=new Array(9).fill(0);
+  let total_nums=0;
+  const prog=document.getElementById('bprog');
+  const lbl=document.getElementById('bprog-lbl');
+  showLoading('Calculando Ley de Benford. Evita rangos gigantes si tu equipo es básico.');
+  prog.style.width='0%';
+  lbl.textContent='Preparando cálculo...';
+
+  const chunk=500;
+  for(let start=1;start<=N;start++){
+    let n=BigInt(start);
+    while(n!==1n){
+      const d=Number(n.toString()[0])-1;
+      counts[d]++;total_nums++;
+      n=n%2n===0n?n/2n:3n*n+1n;
+    }
+    counts[0]++;total_nums++;
+    if(start%chunk===0 || start===N){
+      prog.style.width=(start/N*100)+'%';
+      lbl.textContent=`Calculando... ${start.toLocaleString()} / ${N.toLocaleString()}`;
+      await new Promise(requestAnimationFrame);
+    }
+  }
+  const obs=counts.map(c=>c/total_nums);
+  benfordObs=obs;
+  prog.style.width='100%';
+  lbl.textContent=`Analizado: ${total_nums.toLocaleString()} números en ${N.toLocaleString()} secuencias`;
+  renderBenfordBars(obs,benfordTheory);
+  renderBenfordTable(obs,benfordTheory);
+  hideLoading();
+}
+
+function renderDashboard(){
+  runOrbit();
+  runLog();
+  initBenford();
+  buildTree();
+  buildFractal();
+  buildNegative();
+}
+
+let resizeTimer=null;
+window.addEventListener('load',()=>{
+  setTimeout(renderDashboard,80);
+});
+window.addEventListener('resize',()=>{
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(renderDashboard,180);
+});
+
+</script>
+</body>
+</html>
