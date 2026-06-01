@@ -261,6 +261,13 @@ canvas{cursor:default}
 @media(max-width:1100px){.section,#sec-orbit,#sec-log,#sec-benford,#sec-tree,#sec-fractal,#sec-negative{grid-column:1/-1}.stats-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){main{padding-inline:14px}.section{padding:14px;border-radius:18px}.stats-row{grid-template-columns:1fr 1fr}.two-col{grid-template-columns:1fr}.ctrl-group{width:100%;justify-content:space-between}.btn{width:100%}input[type=number]{width:120px}}
 
+
+/* Evita que las tarjetas crezcan cada vez que se recalcula un canvas */
+.canvas-wrap canvas{max-height:none!important}
+#orbit-canvas,#log-canvas{height:320px!important}
+#tree-canvas,#fractal-canvas{height:500px!important}
+#neg-canvas{height:340px!important}
+
 </style>
 </head>
 <body>
@@ -484,14 +491,26 @@ canvas{cursor:default}
 const DPR = window.devicePixelRatio || 1;
 function setupCanvas(id) {
   const canvas = document.getElementById(id);
-  const w = canvas.parentElement.clientWidth || 700;
-  const h = parseInt(canvas.height);
-  canvas.width = w * DPR;
-  canvas.height = h * DPR;
-  canvas.style.width = w + 'px';
+  const parent = canvas.parentElement;
+
+  // IMPORTANTE:
+  // No usamos canvas.height como base porque después de dibujar se convierte
+  // en pixeles físicos (height * DPR). Si lo vuelves a leer en cada cálculo,
+  // la gráfica crece y crece visualmente. Guardamos la altura CSS original una sola vez.
+  if (!canvas.dataset.baseHeight) {
+    canvas.dataset.baseHeight = canvas.getAttribute('height') || '320';
+  }
+
+  const w = Math.floor(parent.clientWidth || 700);
+  const h = parseInt(canvas.dataset.baseHeight, 10);
+
+  canvas.width = Math.floor(w * DPR);
+  canvas.height = Math.floor(h * DPR);
+  canvas.style.width = '100%';
   canvas.style.height = h + 'px';
+
   const ctx = canvas.getContext('2d');
-  ctx.scale(DPR, DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   return {ctx, w, h};
 }
 
